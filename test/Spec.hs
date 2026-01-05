@@ -68,17 +68,17 @@ main = hspec $ do
       buildMove "" `shouldBe` Nothing
   describe "pawnMoves" $ do
     it "invalid field" $ do
-      pawnMoves (buildBoard "/2p1/2p1////1pd1/") Top (Pos 'a' 7) (buildMove "a0-b1")  `shouldBe` []       -- empty field
-      pawnMoves (buildBoard "d3/2p1/2p1////1pd1/") Top (Pos 'a' 7) (buildMove "a0-b1")  `shouldBe` []     -- own drone
-      pawnMoves (buildBoard "q3/2p1/2p1////1pd1/") Top (Pos 'a' 7) (buildMove "a0-b1")  `shouldBe` []     -- own queen
-      pawnMoves (buildBoard "/2p1/2p1////1pd1/") Top (Pos 'b' 1) (buildMove "a0-b1")  `shouldBe` []       -- enemy pawn; top
-      pawnMoves (buildBoard "/2p1/2p1////1pd1/") Bottom (Pos 'c' 6) (buildMove "a0-b1")  `shouldBe` []    -- enemy pawn; bottom
+      pawnMoves (buildBoard "/2p1/2p1////1pd1/") Top (Pos 'a' 7) (buildMove "a0-b1") `shouldBe` []       -- empty field
+      pawnMoves (buildBoard "d3/2p1/2p1////1pd1/") Top (Pos 'a' 7) (buildMove "a0-b1") `shouldBe` []     -- own drone
+      pawnMoves (buildBoard "q3/2p1/2p1////1pd1/") Top (Pos 'a' 7) (buildMove "a0-b1") `shouldBe` []     -- own queen
+      pawnMoves (buildBoard "/2p1/2p1////1pd1/") Top (Pos 'b' 1) (buildMove "a0-b1") `shouldBe` []       -- enemy pawn; top
+      pawnMoves (buildBoard "/2p1/2p1////1pd1/") Bottom (Pos 'c' 6) (buildMove "a0-b1") `shouldBe` []    -- enemy pawn; bottom
     it "Starting position, top player, bottom right pawn" $ do
       pawnMoves startingBoard Top (Pos 'c' 5) Nothing `shouldBe` [fromJust (buildMove "c5-d6"), fromJust (buildMove "c5-b4"), fromJust (buildMove "c5-d4")]
-    it "NE, NW, SW, SE: empty and no Rücknahmezug" $ do
+    it "NE, NW, SW, SE: empty and not Rücknahmezug" $ do
       pawnMoves (buildBoard "/2p1/2p1////1pd1/") Top (Pos 'c' 6) (buildMove "a0-b1") `shouldBe`
         [fromJust (buildMove "c6-d7"), fromJust (buildMove "c6-b7"), fromJust (buildMove "c6-b5"), fromJust (buildMove "c6-d5")]
-    it "NW, SW: empty. SE: Rücknahmezug SW. NE cannot merge with drone because of queen" $ do
+    it "NW, SW: empty. SE: Rücknahmezug. NE cannot merge with drone because of queen" $ do
       pawnMoves (buildBoard "q3/2p1/2pd/2p1///1pd1/") Top (Pos 'c' 4) (buildMove "d3-c4") `shouldBe` [fromJust (buildMove "c4-b5"), fromJust (buildMove "c4-b3")]
     it "NE: blocked (cannot merge with pawn because of drone). NW, SW, SE: out of bounds" $ do
       pawnMoves (buildBoard "/2p1/2p1////1pd1/p3") Bottom (Pos 'a' 0) (buildMove "b7-c6") `shouldBe` []
@@ -86,14 +86,64 @@ main = hspec $ do
       pawnMoves (buildBoard "/2p1/2p1////1pq1/p3") Bottom (Pos 'a' 0) (buildMove "b7-c6") `shouldBe` [fromJust (buildMove "a0-b1")]
     it "NW: Empty. SW: Rücknahmezug. NE, SE: out of bounds" $ do
       pawnMoves (buildBoard "/2p1//3p///1pd1/") Top (Pos 'd' 4) (buildMove "c3-d4") `shouldBe` [fromJust (buildMove "d4-c5")]
-    
+    it "Top: NW, NE, SE, SW: merge with pawn" $ do
+      pawnMoves (buildBoard "/1ppp/2p1/1p1p///1pd1/") Top (Pos 'c' 5) Nothing `shouldBe` 
+        [fromJust (buildMove "c5-d6"), fromJust (buildMove "c5-b6"), fromJust (buildMove "c5-b4"), fromJust (buildMove "c5-d4")]
+    it "Top: NW, NE, SE, SW: merge with drone" $ do
+      pawnMoves (buildBoard "/1dpd/2p1/1d1d///1pd1/") Top (Pos 'c' 5) Nothing `shouldBe` 
+        [fromJust (buildMove "c5-d6"), fromJust (buildMove "c5-b6"), fromJust (buildMove "c5-b4"), fromJust (buildMove "c5-d4")]
+    it "Top: NW, NE, SE, SW: unable to merge with pawn because of drone" $ do
+      pawnMoves (buildBoard "d3/1ppp/2p1/1p1p///1pd1/") Top (Pos 'c' 5) Nothing `shouldBe` []
+    it "Top: NW, NE, SE, SW: unable to merge with drone because of queen" $ do
+      pawnMoves (buildBoard "q3/1dpd/2p1/1d1d///1pd1/") Top (Pos 'c' 5) Nothing `shouldBe` []
+    it "Bottom: NW, NE, SE, SW: merge with pawn" $ do
+      pawnMoves (buildBoard "/2p1/2p1///p1p1/1p2/p1p1") Bottom (Pos 'b' 1) Nothing `shouldBe` 
+        [fromJust (buildMove "b1-c2"), fromJust (buildMove "b1-a2"), fromJust (buildMove "b1-a0"), fromJust (buildMove "b1-c0")]
+    it "Bottom: NW, NE, SE, SW: merge with drone" $ do
+      pawnMoves (buildBoard "/2p1/2p1///d1d1/1pd1/d1d1") Bottom (Pos 'b' 1) Nothing `shouldBe` 
+        [fromJust (buildMove "b1-c2"), fromJust (buildMove "b1-a2"), fromJust (buildMove "b1-a0"), fromJust (buildMove "b1-c0")]
+    it "Bottom: NW, NE, SE, SW: unable to merge with pawn because of drone" $ do
+      pawnMoves (buildBoard "/2p1/2p1//p3/p1p1/1pd1/p1p1") Bottom (Pos 'b' 1) Nothing `shouldBe` []
+    it "Bottom: NW, NE, SE, SW: unable to merge with drone because of queen" $ do
+      pawnMoves (buildBoard "/2p1/2p1//q3/d1d1/1pd1/d1d1") Bottom (Pos 'b' 1) Nothing `shouldBe` []
+    it "NW, SW, SE: empty. NE: Rücknahmezug" $ do
+      pawnMoves (buildBoard "/2p1/2p1//1p2//1pd1/") Bottom (Pos 'b' 3) (buildMove "c4-b3") `shouldBe`
+        [fromJust (buildMove "b3-a4"), fromJust (buildMove "b3-a2"), fromJust (buildMove "b3-c2")]
+    it "Bottom: NE, NW, SW, SE: empty. No global previous move" $ do
+      pawnMoves (buildBoard "/2p1/2p1//1p2//1pd1/") Bottom (Pos 'b' 3) Nothing `shouldBe`
+        [fromJust (buildMove "b3-c4"), fromJust (buildMove "b3-a4"), fromJust (buildMove "b3-a2"), fromJust (buildMove "b3-c2")]
+    it "Top: NE, NW, SW, SE: empty. No global previous move" $ do
+      pawnMoves (buildBoard "/2p1/2p1/2p1///1pd1/") Top (Pos 'c' 4) Nothing `shouldBe`
+        [fromJust (buildMove "c4-d5"), fromJust (buildMove "c4-b5"), fromJust (buildMove "c4-b3"), fromJust (buildMove "c4-d3")]
+  describe "droneMoves" $ do
+    it "invalid field" $ do
+      droneMoves (buildBoard "/2p1/2p1////1pd1/") Top (Pos 'a' 7) (buildMove "a0-b1") `shouldBe` []         -- empty field
+      droneMoves (buildBoard "p3/2p1/2p1////1pd1/") Top (Pos 'a' 7) (buildMove "a0-b1") `shouldBe` []       -- own pawn
+      droneMoves (buildBoard "q3/2p1/2p1////1pd1/") Top (Pos 'a' 7) (buildMove "a0-b1") `shouldBe` []       -- own queen
+      droneMoves (buildBoard "/2p1/2p1////1pd1/") Top (Pos 'c' 1) (buildMove "a0-b1") `shouldBe` []       -- enemy drone; top
+      droneMoves (buildBoard "d3/2p1/2p1////1pd1/") Bottom (Pos 'a' 7) (buildMove "a0-b1") `shouldBe` []    -- enemy drone; bottom
+    it "Free E, N, S. Merging W" $ do
+      droneMoves (buildBoard "/2p1/2p1////1pd1/") Bottom (Pos 'c' 1) Nothing `shouldBe`
+        [fromJust (buildMove "c1-d1"), fromJust (buildMove "c1-c2"), fromJust (buildMove "c1-c3"), fromJust (buildMove "c1-b1"), fromJust (buildMove "c1-c0")]
+    it "Attacking N. Blocked W. Merging E. Rücknahmezug N" $ do
+      droneMoves (buildBoard "/2p1/2p1//1ddp//1pd1/") Bottom (Pos 'c' 3) (buildMove "c4-c3") `shouldBe`
+        [fromJust (buildMove "c3-d3"), fromJust (buildMove "c3-c5"), fromJust (buildMove "c3-c2")]
+    it "Blocked E-1. Boundaries N, W. Cannot merge S-2" $ do
+      droneMoves (buildBoard "d1qq/2p1/2p1/p3//p3/dpd1/q3") Top (Pos 'a' 7) Nothing `shouldBe`
+        [fromJust (buildMove "a7-b7"), fromJust (buildMove "a7-a6"), fromJust (buildMove "a7-a5")]
+    it "Attacking S-2. Free N, W. Cannot merge W-1. Boundary E. Rücknahmezug S." $ do
+      droneMoves (buildBoard "3q/2p1/2p1/pp1d//3q/1pdd/3p") Top (Pos 'd' 4) (buildMove "d3-d4") `shouldBe`
+        [fromJust (buildMove "d4-d5"), fromJust (buildMove "d4-c4"), fromJust (buildMove "d4-d2")]
+    it "Free E, W. Merging N, S" $ do
+      droneMoves (buildBoard "2p1/2d1/2p1////1pd1/") Top (Pos 'c' 6) Nothing `shouldBe`
+        [fromJust (buildMove "c6-d6"), fromJust (buildMove "c6-c7"), fromJust (buildMove "c6-b6"), fromJust (buildMove "c6-c5")]
   describe "queenMoves" $ do
     it "invalid field" $ do
-      queenMoves (buildBoard "/2p1/2p1////1pd1/") Top (Pos 'a' 7) (buildMove "a0-b1")  `shouldBe` []         -- empty field
-      queenMoves (buildBoard "d3/2p1/2p1////1pd1/") Top (Pos 'a' 7) (buildMove "a0-b1")  `shouldBe` []       -- own drone
-      queenMoves (buildBoard "p3/2p1/2p1////1pd1/") Top (Pos 'a' 7) (buildMove "a0-b1")  `shouldBe` []       -- own pawn
-      queenMoves (buildBoard "/2p1/2p1//q3//1pd1/") Top (Pos 'a' 3) (buildMove "a0-b1")  `shouldBe` []       -- enemy queen; top
-      queenMoves (buildBoard "q3/2p1/2p1////1pd1/") Bottom (Pos 'a' 7) (buildMove "a0-b1")  `shouldBe` []    -- enemy queen; bottom
+      queenMoves (buildBoard "/2p1/2p1////1pd1/") Top (Pos 'a' 7) (buildMove "a0-b1") `shouldBe` []         -- empty field
+      queenMoves (buildBoard "p3/2p1/2p1////1pd1/") Top (Pos 'a' 7) (buildMove "a0-b1") `shouldBe` []       -- own pawn
+      queenMoves (buildBoard "d3/2p1/2p1////1pd1/") Top (Pos 'a' 7) (buildMove "a0-b1") `shouldBe` []       -- own drone
+      queenMoves (buildBoard "/2p1/2p1//q3//1pd1/") Top (Pos 'a' 3) (buildMove "a0-b1") `shouldBe` []       -- enemy queen; top
+      queenMoves (buildBoard "q3/2p1/2p1////1pd1/") Bottom (Pos 'a' 7) (buildMove "a0-b1") `shouldBe` []    -- enemy queen; bottom
     it "Top left. Blocked by borders and own pawn to SW" $ do
       queenMoves (buildBoard "q3/2p1/2p1////1pd1/") Top (Pos 'a' 7) (buildMove "a0-b1")  `shouldBe`
         [fromJust (buildMove "a7-b7"), fromJust (buildMove "a7-c7"), fromJust (buildMove "a7-d7"), fromJust (buildMove "a7-a6"), fromJust (buildMove "a7-a5"),
@@ -115,6 +165,12 @@ main = hspec $ do
     it "Attacking N and Nw. Blocked E and W-1. Rücknahmezug N. No pawns" $ do
       queenMoves (buildBoard "/2p1/2p1/1q2/d1qd/1qd1//") Bottom (Pos 'c' 3) (buildMove "c4-c3")  `shouldBe`
         [fromJust (buildMove "c3-d4"), fromJust (buildMove "c3-c5"), fromJust (buildMove "c3-b4"), fromJust (buildMove "c3-b3"), fromJust (buildMove "c3-d2")]
+    it "Attacking SW-1, S-2. Blocked E, NE, N, NW, W. Rücknahmezug SW" $ do
+      queenMoves (buildBoard "/2p1/1ppp/1pqp//d3/1pd1/") Top (Pos 'c' 4) (buildMove "b3-c4")  `shouldBe`
+        [fromJust (buildMove "c4-a2"), fromJust (buildMove "c4-c3"), fromJust (buildMove "c4-c2"), fromJust (buildMove "c4-c1"), fromJust (buildMove "c4-d3")]
+    it "Attacking S-2, SE-1. Blocked E, NE, N, NW, W. Rücknahmezug SE" $ do
+      queenMoves (buildBoard "/2p1/ppp1/pqp1//3d/1pd1/") Top (Pos 'b' 4) (buildMove "c3-b4")  `shouldBe`
+        [fromJust (buildMove "b4-a3"), fromJust (buildMove "b4-b3"), fromJust (buildMove "b4-b2"), fromJust (buildMove "b4-b1"), fromJust (buildMove "b4-d2")]
   describe "makeMove" $ do
     -- piece does not cross canal
     it "Queen moves one to the left. Top" $ do

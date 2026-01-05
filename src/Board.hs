@@ -50,7 +50,7 @@ startingBoard = [
 
 buildPos :: String -> Pos
 buildPos (c:rStr) = Pos c (read rStr)
-buildPos _ = error "Invalid position format"
+--buildPos _ = error "Invalid position format"
 
 -- ##############################################################################
 -- ################## IMPLEMENT validateFEN :: String -> Bool ###################

@@ -24,7 +24,7 @@ buildMove :: String -> Maybe Move
 buildMove "" = Nothing
 buildMove s = case break (=='-') s of
   (a, '-':b) -> Just (Move (buildPos a) (buildPos b))
-  _ -> error "Invalid move format"
+--  _ -> error "Invalid move format"
 
 i :: Pos -> Int
 i pos = 7 - row pos
@@ -89,16 +89,16 @@ checkPosition cell i' j' board player pos move =
       newMove = Move pos (Pos (col pos ^+ (j' - j pos)) (7 - i'))
       cellMergeable = pieceAtPos `elem` allowedToMerge board player Drone
   in if i' < 0 || i' > 7 || j' < 0 || j' > 3
-      then 4  -- outside of boundaries
-      else if maybe False (\m -> pos == target m && target newMove == start m) move
-      then 1  -- rücknahmezug
-      else if pieceAtPos == Empty
-      then 2  -- empty field
-      else if (player == Top && i' >= 4) || (player == Bottom && i' <= 3)
-      then 3  -- opposition piece
-      else if cell == Drone && cellMergeable  -- own piece and drone and mergeable
-      then 3
-      else 4  -- own piece and queen, or own piece and drone but not mergeable
+     then 4  -- outside of boundaries
+     else if maybe False (\m -> pos == target m && target newMove == start m) move
+     then 1  -- rücknahmezug
+     else if pieceAtPos == Empty
+     then 2  -- empty field
+     else if (player == Top && i' >= 4) || (player == Bottom && i' <= 3)
+     then 3  -- opposition piece
+     else if cell == Drone && cellMergeable  -- own piece and drone and mergeable
+     then 3
+     else 4  -- own piece and queen, or own piece and drone but not mergeable
 
 -- ########################################################################################################
 -- ################## pawnMoves :: Board -> Player -> Pos -> Maybe Move -> [Move]        ##################
@@ -113,81 +113,81 @@ pawnMoves board player pos move
   | (board !! i pos) !! j pos `elem` [Drone, Queen, Empty] = []
   | player == Top && i pos >= 4 = []
   | player == Bottom && i pos <= 3 = []
-  | otherwise = compileMoves 1 board player pos move
+  | otherwise = compileMoves "NE" board player pos move
   where
-    compileMoves :: Int -> Board -> Player -> Pos -> Maybe Move -> [Move]
-    compileMoves n board player pos move = case (n, player) of
-      (1, Top) ->
+    compileMoves :: String -> Board -> Player -> Pos -> Maybe Move -> [Move]
+    compileMoves dir board player pos move = case (dir, player) of
+      ("NE", Top) ->
         let i' = i pos - 1
             j' = j pos + 1
             newMove = Move pos (Pos (col pos ^+ 1) (row pos + 1))
             cellMergeable = (board !! i') !! j' `elem` allowedToMerge board player Pawn
         in if i' >= 0 && j' <= 3 && cellMergeable
-           then newMove : compileMoves 2 board player pos move
-           else compileMoves 2 board player pos move
-      (1, Bottom) ->
+           then newMove : compileMoves "NW" board player pos move
+           else compileMoves "NW" board player pos move
+      ("NE", Bottom) ->
         let i' = i pos - 1
             j' = j pos + 1
             newMove = Move pos (Pos (col pos ^+ 1) (row pos + 1))
             notReturnMove = maybe True (\m -> pos /= target m || target newMove /= start m) move    -- True is default, when move is Nothing
             cellMergeable = (board !! i') !! j' `elem` allowedToMerge board player Pawn
         in if j' <= 3 && (i' >= 4 && cellMergeable || i' <= 3 && notReturnMove)
-           then newMove : compileMoves 2 board player pos move
-           else compileMoves 2 board player pos move
-      (2, Top) ->
+           then newMove : compileMoves "NW" board player pos move
+           else compileMoves "NW" board player pos move
+      ("NW", Top) ->
         let i' = i pos - 1
             j' = j pos - 1
             newMove = Move pos (Pos (col pos ^- 1) (row pos + 1))
             cellMergeable = (board !! i') !! j' `elem` allowedToMerge board player Pawn
         in if i' >= 0 && j' >= 0 && cellMergeable
-           then newMove : compileMoves 3 board player pos move
-           else compileMoves 3 board player pos move
-      (2, Bottom) ->
+           then newMove : compileMoves "SW" board player pos move
+           else compileMoves "SW" board player pos move
+      ("NW", Bottom) ->
         let i' = i pos - 1
             j' = j pos - 1
             newMove = Move pos (Pos (col pos ^- 1) (row pos + 1))
             notReturnMove = maybe True (\m -> pos /= target m || target newMove /= start m) move
             cellMergeable = (board !! i') !! j' `elem` allowedToMerge board player Pawn
         in if j' >= 0 && (i' >= 4 && cellMergeable || i' <= 3 && notReturnMove)
-           then newMove : compileMoves 3 board player pos move
-           else compileMoves 3 board player pos move
-      (3, Top) ->
+           then newMove : compileMoves "SW" board player pos move
+           else compileMoves "SW" board player pos move
+      ("SW", Top) ->
         let i' = i pos + 1
             j' = j pos - 1
             newMove = Move pos (Pos (col pos ^- 1) (row pos - 1))
             notReturnMove = maybe True (\m -> pos /= target m || target newMove /= start m) move
             cellMergeable = (board !! i') !! j' `elem` allowedToMerge board player Pawn
         in if j' >= 0 && (i' <= 3 && cellMergeable || i' >= 4 && notReturnMove)
-           then newMove : compileMoves 4 board player pos move
-           else compileMoves 4 board player pos move
-      (3, Bottom) ->
+           then newMove : compileMoves "SE" board player pos move
+           else compileMoves "SE" board player pos move
+      ("SW", Bottom) ->
         let i' = i pos + 1
             j' = j pos - 1
             newMove = Move pos (Pos (col pos ^- 1) (row pos - 1))
             cellMergeable = (board !! i') !! j' `elem` allowedToMerge board player Pawn
         in if i' <= 7 && j' >= 0 && cellMergeable
-           then newMove : compileMoves 4 board player pos move
-           else compileMoves 4 board player pos move
-      (4, Top) ->
+           then newMove : compileMoves "SE" board player pos move
+           else compileMoves "SE" board player pos move
+      ("SE", Top) ->
         let i' = i pos + 1
             j' = j pos + 1
             newMove = Move pos (Pos (col pos ^+ 1) (row pos - 1))
             notReturnMove = maybe True (\m -> pos /= target m || target newMove /= start m) move
             cellMergeable = (board !! i') !! j' `elem` allowedToMerge board player Pawn
         in ([newMove | j' <= 3 && (i' <= 3 && cellMergeable || i' >= 4 && notReturnMove)])
-      (4, Bottom) ->
+      ("SE", Bottom) ->
         let i' = i pos + 1
             j' = j pos + 1
             newMove = Move pos (Pos (col pos ^+ 1) (row pos - 1))
             cellMergeable = (board !! i') !! j' `elem` allowedToMerge board player Pawn
         in ([newMove | i' <= 7 && j' <= 3 && cellMergeable])
-      (5,_) -> []
+
 -- I frankly don't want to explain the above clusterfuck of conditions and branchings. Suffice to say, I paid the price for it
 -- in testing while trying to achieve full coverage. What is worth elaborating though is that the ordering of moves inspected 
 -- corresponds to quadrant ordering. That is to say, 1 is North East, 2 is North West, 3 is South West and 4 is South East.
 -- Moreover bear in mind that a pawn moving onto a space that is occupied by one of the player's own pawns or drones is
--- legitimate insofar as there are no drone/queen, because this would be to create a drone/queen. The auxiliary function
--- allowedToMerge was written for this purpose, and made general so that it can also be used in droneMoves
+-- legitimate insofar as there are no drone/queen, because this would be a merging move to create a drone/queen. The auxiliary
+-- function allowedToMerge was written for this purpose, and made general so that it can also be used in droneMoves
 
 -- #######################################################################################################
 -- ################## droneMoves :: Board -> Player -> Pos -> Maybe Move -> [Move]      ##################
@@ -213,7 +213,7 @@ droneMoves board player pos move
                      4 -> compileMoves "N" 1 (i pos - 1) (j pos) board player pos move
                   else compileMoves "N" 1 (i pos - 1) (j pos) board player pos move
                where
-                range = max 1 (findRange 0 "E" (i pos) (j pos + 1) board) -- creating range in 'where' instead of 'let' allows it to be computed only once
+                range = max 1 (findRange 0 "E" (i pos) (j pos + 1) board) -- creating range in 'where' instead of 'let' allows it to be computed only once (I think)
         
         "N" -> let check = checkPosition Drone i' j' board player pos move
                    newMove = Move pos (Pos (col pos ^+ (j' - j pos)) (7 - i'))
@@ -231,7 +231,7 @@ droneMoves board player pos move
                    newMove = Move pos (Pos (col pos ^+ (j' - j pos)) (7 - i'))
                in if moveCount <= range
                    then case check of
-                     2 -> newMove : compileMoves "E" (moveCount + 1) i' (j' - 1) board player pos move
+                     2 -> newMove : compileMoves "W" (moveCount + 1) i' (j' - 1) board player pos move
                      3 -> newMove : compileMoves "S" 1 (i pos + 1) (j pos) board player pos move
                      4 -> compileMoves "S" 1 (i pos + 1) (j pos) board player pos move
                   else compileMoves "S" 1 (i pos + 1) (j pos) board player pos move
@@ -360,7 +360,7 @@ makeMove board move =
       (Pawn, Pawn) -> let newBoard = (setPiece iTarget jTarget Drone . setPiece iStart jStart Empty) board in (newBoard, 0)
       (Pawn, Drone) -> let newBoard = (setPiece iTarget jTarget Queen . setPiece iStart jStart Empty) board in (newBoard, 0)
       (Drone, Pawn) -> let newBoard = (setPiece iTarget jTarget Queen . setPiece iStart jStart Empty) board in (newBoard, 0)
-     else case (startPiece, targetPiece) of                           -- piece crosses canal
+     else case (startPiece, targetPiece) of                          -- piece crosses canal
       (cell, Empty) -> let newBoard = (setPiece iTarget jTarget cell . setPiece iStart jStart Empty) board in (newBoard, 0) 
       (cell, Pawn) -> let newBoard = (setPiece iTarget jTarget cell . setPiece iStart jStart Empty) board in (newBoard, 1)
       (cell, Drone) -> let newBoard = (setPiece iTarget jTarget cell . setPiece iStart jStart Empty) board in (newBoard, 2)
@@ -368,8 +368,6 @@ makeMove board move =
   where
     setPiece :: Int -> Int -> Cell -> Board -> Board
     setPiece i j cell board = take i board ++ [take j (board !! i) ++ [cell] ++ drop (j + 1) (board !! i)] ++ drop (i + 1) board
-
-    --setPiece i j cell board = take i board ++ [take j (board !! i) ++ [cell] ++ drop (j + 1) (board !! i)] ++ drop (i + 1) board
 
 -- #######################################################################################################
 -- ################## playerWon :: Board -> Player -> Int -> Int -> Maybe Player        ##################
